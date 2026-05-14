@@ -29,11 +29,12 @@ schema_get_file_content = types.FunctionDeclaration(
     name="get_file_content",
     description="Reads the content in a specified file relative to the working directory, with truncation after 10000 characters",
     parameters=types.Schema(
+        required=["file_path"],
         type=types.Type.OBJECT,
         properties={
             "file_path": types.Schema(
                 type=types.Type.STRING,
-                description="File path to read from, relative to the working directory (default is the working directory itself)",
+                description="File path to read from, relative to the working directory",
             ),
         },
     ),
