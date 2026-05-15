@@ -20,12 +20,24 @@ def main():
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY environment variable not set")
 
+    
     client = genai.Client(api_key=api_key)
     messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
     if args.verbose:
         print(f"User prompt: {args.user_prompt}\n")
 
-    generate_content(client, messages, args.verbose)
+    for i in range(20):    
+        response, function_results = generate_content(client, messages, args.verbose)
+        if not response.candidates:
+            raise Exception("Error: No candidates")
+        else:
+            for candidate in response.candidates:
+                messages.append(candidate.content)
+        if response.function_calls is None:
+            return
+        else:
+            messages.append(types.Content(role="user", parts=function_results))
+    raise Exception("Error: Maximum iterations reached with no final result.")
 
 
 def generate_content(client, messages, verbose):
@@ -41,7 +53,8 @@ def generate_content(client, messages, verbose):
         print("Prompt tokens:", response.usage_metadata.prompt_token_count)
         print("Response tokens:", response.usage_metadata.candidates_token_count)
 
-    if response.function_calls == None:
+    if response.function_calls is None:
+        function_results = None
         print("Response:")
         print(response.text)
     else:
@@ -58,6 +71,7 @@ def generate_content(client, messages, verbose):
             function_results.append(function_call_result.parts[0]) 
             if verbose:
                 print(f"-> {function_call_result.parts[0].function_response.response}")
+    return response, function_results
 
 
 
